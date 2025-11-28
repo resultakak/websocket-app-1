@@ -15,6 +15,9 @@ export class RedisService {
       password: config.REDIS_PASSWORD || undefined,
       db: config.REDIS_DB,
       retryStrategy: (times: number): number | null => {
+        if (times > 10) {
+          return null; // Stop retrying after 10 attempts
+        }
         const delay = Math.min(times * 50, 2000);
         return delay;
       },

@@ -1,6 +1,7 @@
 import {
   broadcastMessageSchema,
   channelNameSchema,
+  eventNameSchema,
   joinChannelSchema,
   leaveChannelSchema,
   sendMessageSchema,
@@ -8,6 +9,24 @@ import {
 } from '../../utils/validators';
 
 describe('Validators', () => {
+  describe('eventNameSchema', () => {
+    it('should accept valid event names', () => {
+      const validNames = ['message', 'user:joined', 'channel-update', 'event_name', 'Test123'];
+      validNames.forEach((name) => {
+        const result = eventNameSchema.safeParse(name);
+        expect(result.success).toBe(true);
+      });
+    });
+
+    it('should reject invalid event names', () => {
+      const invalidNames = ['', 'event with space', 'event@special', 'a'.repeat(101)];
+      invalidNames.forEach((name) => {
+        const result = eventNameSchema.safeParse(name);
+        expect(result.success).toBe(false);
+      });
+    });
+  });
+
   describe('broadcastMessageSchema', () => {
     it('should validate correct broadcast message', () => {
       const result = broadcastMessageSchema.safeParse({

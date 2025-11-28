@@ -1,9 +1,18 @@
 import { z } from 'zod';
 
+export const eventNameSchema = z
+  .string()
+  .min(1, 'Event name cannot be empty')
+  .max(100, 'Event name too long')
+  .regex(
+    /^[a-zA-Z0-9_:-]+$/,
+    'Event name must contain only alphanumeric characters, underscores, hyphens, and colons'
+  );
+
 export const broadcastMessageSchema = z.object({
   type: z.enum(['broadcast', 'channel', 'user']),
   target: z.string().optional(),
-  event: z.string().min(1).max(100),
+  event: eventNameSchema,
   data: z.unknown(),
 });
 
@@ -24,7 +33,7 @@ export const leaveChannelSchema = z.object({
 
 export const sendMessageSchema = z.object({
   channel: channelNameSchema.optional(),
-  event: z.string().min(1).max(100),
+  event: eventNameSchema,
   data: z.unknown(),
   toUser: z.string().optional(),
 });

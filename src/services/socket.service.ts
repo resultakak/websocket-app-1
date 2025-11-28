@@ -3,7 +3,12 @@ import { createAdapter } from '@socket.io/redis-adapter';
 import { RedisService } from './redis.service';
 import { AuthenticatedSocket } from '../middleware/socket.auth';
 import logger from '../utils/logger';
-import { joinChannelSchema, leaveChannelSchema, sendMessageSchema } from '../utils/validators';
+import {
+  eventNameSchema,
+  joinChannelSchema,
+  leaveChannelSchema,
+  sendMessageSchema,
+} from '../utils/validators';
 
 export class SocketService {
   private static instance: SocketService;
@@ -260,20 +265,30 @@ export class SocketService {
   }
 
   // Admin broadcast methods
+  private validateEventName(event: string): void {
+    const result = eventNameSchema.safeParse(event);
+    if (!result.success) {
+      throw new Error(`Invalid event name: ${result.error.message}`);
+    }
+  }
+
   public async broadcastToAll(event: string, data: unknown): Promise<void> {
     if (!this.io) throw new Error('Socket.IO not initialized');
+    this.validateEventName(event);
     this.io.emit(event, data);
     logger.info(`Broadcast to all: ${event}`);
   }
 
   public async broadcastToChannel(channel: string, event: string, data: unknown): Promise<void> {
     if (!this.io) throw new Error('Socket.IO not initialized');
+    this.validateEventName(event);
     this.io.to(channel).emit(event, data);
     logger.info(`Broadcast to channel ${channel}: ${event}`);
   }
 
   public async sendToUser(userId: string, event: string, data: unknown): Promise<void> {
     if (!this.io) throw new Error('Socket.IO not initialized');
+    this.validateEventName(event);
     this.io.to(`user:${userId}`).emit(event, data);
     logger.info(`Send to user ${userId}: ${event}`);
   }
