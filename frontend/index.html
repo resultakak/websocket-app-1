@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WebSocket Gateway Test Client</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+      background: #1a1a2e;
+      color: #eee;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 30px;
+      color: #00d9ff;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+
+    @media (max-width: 768px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: #16213e;
+      border-radius: 10px;
+      padding: 20px;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+    }
+
+    .card h2 {
+      margin-bottom: 15px;
+      color: #00d9ff;
+      font-size: 1.2rem;
+      border-bottom: 1px solid #0f3460;
+      padding-bottom: 10px;
+    }
+
+    .form-group {
+      margin-bottom: 15px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 5px;
+      color: #aaa;
+      font-size: 0.9rem;
+    }
+
+    input, textarea, select {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #0f3460;
+      border-radius: 5px;
+      background: #1a1a2e;
+      color: #eee;
+      font-size: 14px;
+    }
+
+    input:focus, textarea:focus, select:focus {
+      outline: none;
+      border-color: #00d9ff;
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 80px;
+    }
+
+    button {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 500;
+      transition: all 0.2s;
+    }
+
+    .btn-primary {
+      background: #00d9ff;
+      color: #1a1a2e;
+    }
+
+    .btn-primary:hover {
+      background: #00b8d4;
+    }
+
+    .btn-danger {
+      background: #e94560;
+      color: white;
+    }
+
+    .btn-danger:hover {
+      background: #c73e54;
+    }
+
+    .btn-secondary {
+      background: #0f3460;
+      color: #eee;
+    }
+
+    .btn-secondary:hover {
+      background: #1a4a7a;
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .status {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 10px;
+      border-radius: 5px;
+      font-size: 0.85rem;
+      margin-bottom: 15px;
+    }
+
+    .status-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+
+    .status.connected {
+      background: rgba(0, 200, 83, 0.2);
+    }
+
+    .status.connected .status-dot {
+      background: #00c853;
+    }
+
+    .status.disconnected {
+      background: rgba(233, 69, 96, 0.2);
+    }
+
+    .status.disconnected .status-dot {
+      background: #e94560;
+    }
+
+    .messages {
+      height: 300px;
+      overflow-y: auto;
+      background: #1a1a2e;
+      border-radius: 5px;
+      padding: 10px;
+      font-family: 'Courier New', monospace;
+      font-size: 13px;
+    }
+
+    .message {
+      padding: 8px;
+      margin-bottom: 8px;
+      border-radius: 5px;
+      word-break: break-word;
+    }
+
+    .message.incoming {
+      background: #0f3460;
+      border-left: 3px solid #00d9ff;
+    }
+
+    .message.outgoing {
+      background: #1a4a7a;
+      border-left: 3px solid #00c853;
+    }
+
+    .message.error {
+      background: rgba(233, 69, 96, 0.2);
+      border-left: 3px solid #e94560;
+    }
+
+    .message.system {
+      background: rgba(255, 193, 7, 0.2);
+      border-left: 3px solid #ffc107;
+    }
+
+    .message-time {
+      color: #666;
+      font-size: 0.8rem;
+      margin-bottom: 5px;
+    }
+
+    .message-type {
+      color: #00d9ff;
+      font-weight: bold;
+      margin-bottom: 5px;
+    }
+
+    .channels-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .channel-tag {
+      background: #0f3460;
+      padding: 5px 10px;
+      border-radius: 15px;
+      font-size: 0.85rem;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .channel-tag button {
+      background: none;
+      border: none;
+      color: #e94560;
+      cursor: pointer;
+      padding: 0;
+      font-size: 1rem;
+      line-height: 1;
+    }
+
+    .token-display {
+      background: #1a1a2e;
+      padding: 10px;
+      border-radius: 5px;
+      font-family: 'Courier New', monospace;
+      font-size: 11px;
+      word-break: break-all;
+      margin-top: 10px;
+      max-height: 100px;
+      overflow-y: auto;
+    }
+
+    .info-text {
+      color: #666;
+      font-size: 0.85rem;
+      margin-top: 5px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🔌 WebSocket Gateway Test Client</h1>
+
+    <div class="grid">
+      <!-- Authentication Card -->
+      <div class="card">
+        <h2>🔐 Authentication</h2>
+        <div class="form-group">
+          <label for="userId">User ID</label>
+          <input type="text" id="userId" value="test-user-1" placeholder="Enter user ID">
+        </div>
+        <div class="form-group">
+          <label for="roles">Roles (comma-separated)</label>
+          <input type="text" id="roles" value="ROLE_USER" placeholder="ROLE_USER, ROLE_ADMIN">
+        </div>
+        <div class="form-group">
+          <label for="serverUrl">Server URL</label>
+          <input type="text" id="serverUrl" value="http://localhost:3000" placeholder="http://localhost:3000">
+        </div>
+        <div class="btn-group">
+          <button class="btn-primary" onclick="getToken()">Get Token</button>
+        </div>
+        <div id="tokenDisplay" class="token-display" style="display: none;"></div>
+      </div>
+
+      <!-- WebSocket Connection Card -->
+      <div class="card">
+        <h2>🔗 WebSocket Connection</h2>
+        <div id="connectionStatus" class="status disconnected">
+          <span class="status-dot"></span>
+          <span>Disconnected</span>
+        </div>
+        <div class="form-group">
+          <label for="wsPath">WebSocket Path</label>
+          <input type="text" id="wsPath" value="/ws" placeholder="/ws">
+        </div>
+        <div class="btn-group">
+          <button class="btn-primary" onclick="connect()" id="connectBtn">Connect</button>
+          <button class="btn-danger" onclick="disconnect()" id="disconnectBtn" disabled>Disconnect</button>
+        </div>
+        <p class="info-text">Connection ID: <span id="connectionId">-</span></p>
+      </div>
+
+      <!-- Channel Management Card -->
+      <div class="card">
+        <h2>📢 Channels</h2>
+        <div class="form-group">
+          <label for="channelName">Channel Name</label>
+          <input type="text" id="channelName" value="general" placeholder="Enter channel name">
+        </div>
+        <div class="btn-group">
+          <button class="btn-primary" onclick="joinChannel()">Join Channel</button>
+          <button class="btn-secondary" onclick="leaveChannel()">Leave Channel</button>
+        </div>
+        <p style="margin-top: 15px; color: #aaa; font-size: 0.9rem;">Subscribed Channels:</p>
+        <div id="channelsList" class="channels-list">
+          <span style="color: #666;">No channels joined</span>
+        </div>
+      </div>
+
+      <!-- Send Message Card -->
+      <div class="card">
+        <h2>✉️ Send Message</h2>
+        <div class="form-group">
+          <label for="messageChannel">Target Channel (optional)</label>
+          <input type="text" id="messageChannel" placeholder="Leave empty for no channel">
+        </div>
+        <div class="form-group">
+          <label for="messageContent">Message Content (JSON)</label>
+          <textarea id="messageContent" placeholder='{"text": "Hello, World!"}'></textarea>
+        </div>
+        <div class="btn-group">
+          <button class="btn-primary" onclick="sendMessage()">Send Message</button>
+          <button class="btn-secondary" onclick="sendPing()">Send Ping</button>
+        </div>
+      </div>
+
+      <!-- Messages Card (full width) -->
+      <div class="card" style="grid-column: 1 / -1;">
+        <h2>📨 Messages</h2>
+        <div class="btn-group" style="margin-bottom: 10px;">
+          <button class="btn-secondary" onclick="clearMessages()">Clear Messages</button>
+        </div>
+        <div id="messages" class="messages"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let token = null;
+    let ws = null;
+    let connectionId = null;
+    let subscribedChannels = new Set();
+
+    function getServerUrl() {
+      return document.getElementById('serverUrl').value.trim();
+    }
+
+    function addMessage(type, content, messageType = 'incoming') {
+      const messagesDiv = document.getElementById('messages');
+      const messageDiv = document.createElement('div');
+      messageDiv.className = `message ${messageType}`;
+
+      const time = new Date().toLocaleTimeString();
+      let contentStr = typeof content === 'object' ? JSON.stringify(content, null, 2) : content;
+
+      messageDiv.innerHTML = `
+        <div class="message-time">${time}</div>
+        <div class="message-type">${type}</div>
+        <pre>${contentStr}</pre>
+      `;
+
+      messagesDiv.appendChild(messageDiv);
+      messagesDiv.scrollTop = messagesDiv.scrollHeight;
+    }
+
+    function updateConnectionStatus(connected) {
+      const statusDiv = document.getElementById('connectionStatus');
+      const connectBtn = document.getElementById('connectBtn');
+      const disconnectBtn = document.getElementById('disconnectBtn');
+
+      if (connected) {
+        statusDiv.className = 'status connected';
+        statusDiv.innerHTML = '<span class="status-dot"></span><span>Connected</span>';
+        connectBtn.disabled = true;
+        disconnectBtn.disabled = false;
+      } else {
+        statusDiv.className = 'status disconnected';
+        statusDiv.innerHTML = '<span class="status-dot"></span><span>Disconnected</span>';
+        connectBtn.disabled = false;
+        disconnectBtn.disabled = true;
+        document.getElementById('connectionId').textContent = '-';
+      }
+    }
+
+    function updateChannelsList() {
+      const channelsDiv = document.getElementById('channelsList');
+
+      if (subscribedChannels.size === 0) {
+        channelsDiv.innerHTML = '<span style="color: #666;">No channels joined</span>';
+        return;
+      }
+
+      channelsDiv.innerHTML = Array.from(subscribedChannels).map(channel => `
+        <span class="channel-tag">
+          ${channel}
+          <button onclick="leaveSpecificChannel('${channel}')">&times;</button>
+        </span>
+      `).join('');
+    }
+
+    async function getToken() {
+      const userId = document.getElementById('userId').value.trim();
+      const rolesStr = document.getElementById('roles').value.trim();
+      const roles = rolesStr.split(',').map(r => r.trim()).filter(r => r);
+
+      if (!userId || roles.length === 0) {
+        addMessage('ERROR', 'Please enter User ID and at least one role', 'error');
+        return;
+      }
+
+      try {
+        const response = await fetch(`${getServerUrl()}/auth/token`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ userId, roles })
+        });
+
+        const data = await response.json();
+
+        if (response.ok) {
+          token = data.token;
+          document.getElementById('tokenDisplay').style.display = 'block';
+          document.getElementById('tokenDisplay').textContent = token;
+          addMessage('TOKEN_RECEIVED', { userId: data.userId, roles: data.roles }, 'system');
+        } else {
+          addMessage('ERROR', data, 'error');
+        }
+      } catch (error) {
+        addMessage('ERROR', error.message, 'error');
+      }
+    }
+
+    function connect() {
+      if (!token) {
+        addMessage('ERROR', 'Please get a token first', 'error');
+        return;
+      }
+
+      const serverUrl = getServerUrl().replace(/^http/, 'ws');
+      const wsPath = document.getElementById('wsPath').value.trim();
+      const wsUrl = `${serverUrl}${wsPath}?token=${encodeURIComponent(token)}`;
+
+      try {
+        ws = new WebSocket(wsUrl);
+
+        ws.onopen = () => {
+          updateConnectionStatus(true);
+          addMessage('WEBSOCKET', 'Connected', 'system');
+        };
+
+        ws.onmessage = (event) => {
+          try {
+            const message = JSON.parse(event.data);
+            addMessage(message.type, message, 'incoming');
+
+            // Handle specific message types
+            if (message.type === 'connected') {
+              connectionId = message.data?.connectionId;
+              document.getElementById('connectionId').textContent = connectionId || '-';
+              if (message.data?.channels) {
+                subscribedChannels = new Set(message.data.channels);
+                updateChannelsList();
+              }
+            } else if (message.type === 'channel_joined') {
+              subscribedChannels.add(message.channel);
+              updateChannelsList();
+            } else if (message.type === 'channel_left') {
+              subscribedChannels.delete(message.channel);
+              updateChannelsList();
+            }
+          } catch (e) {
+            addMessage('RAW', event.data, 'incoming');
+          }
+        };
+
+        ws.onclose = (event) => {
+          updateConnectionStatus(false);
+          subscribedChannels.clear();
+          updateChannelsList();
+          addMessage('WEBSOCKET', `Disconnected (code: ${event.code})`, 'system');
+        };
+
+        ws.onerror = (error) => {
+          addMessage('ERROR', 'WebSocket error occurred', 'error');
+        };
+
+      } catch (error) {
+        addMessage('ERROR', error.message, 'error');
+      }
+    }
+
+    function disconnect() {
+      if (ws) {
+        ws.close();
+        ws = null;
+      }
+    }
+
+    function sendWsMessage(message) {
+      if (!ws || ws.readyState !== WebSocket.OPEN) {
+        addMessage('ERROR', 'WebSocket is not connected', 'error');
+        return false;
+      }
+
+      const messageStr = JSON.stringify(message);
+      ws.send(messageStr);
+      addMessage(message.type, message, 'outgoing');
+      return true;
+    }
+
+    function joinChannel() {
+      const channel = document.getElementById('channelName').value.trim();
+      if (!channel) {
+        addMessage('ERROR', 'Please enter a channel name', 'error');
+        return;
+      }
+
+      sendWsMessage({
+        type: 'join_channel',
+        channel: channel
+      });
+    }
+
+    function leaveChannel() {
+      const channel = document.getElementById('channelName').value.trim();
+      if (!channel) {
+        addMessage('ERROR', 'Please enter a channel name', 'error');
+        return;
+      }
+
+      sendWsMessage({
+        type: 'leave_channel',
+        channel: channel
+      });
+    }
+
+    function leaveSpecificChannel(channel) {
+      sendWsMessage({
+        type: 'leave_channel',
+        channel: channel
+      });
+    }
+
+    function sendMessage() {
+      const channel = document.getElementById('messageChannel').value.trim();
+      const contentStr = document.getElementById('messageContent').value.trim();
+
+      let content;
+      try {
+        content = contentStr ? JSON.parse(contentStr) : null;
+      } catch (e) {
+        // If not valid JSON, treat as plain text
+        content = contentStr || null;
+      }
+
+      const message = {
+        type: 'send_message',
+        content: content
+      };
+
+      if (channel) {
+        message.channel = channel;
+      }
+
+      sendWsMessage(message);
+    }
+
+    function sendPing() {
+      sendWsMessage({ type: 'ping' });
+    }
+
+    function clearMessages() {
+      document.getElementById('messages').innerHTML = '';
+    }
+
+    // Initialize with some example content
+    document.getElementById('messageContent').value = '{"text": "Hello, World!"}';
+  </script>
+</body>
+</html>
