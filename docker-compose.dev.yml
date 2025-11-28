@@ -1,0 +1,56 @@
+version: '3.8'
+
+services:
+  websocket-app:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    container_name: websocket-app-dev
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=development
+      - PORT=3000
+      - HOST=0.0.0.0
+      - JWT_SECRET=dev-jwt-secret-key-minimum-32-characters
+      - JWT_EXPIRES_IN=1h
+      - JWT_REFRESH_EXPIRES_IN=7d
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=
+      - REDIS_DB=0
+      - ADMIN_API_KEY=dev-admin-api-key-16
+      - CORS_ORIGINS=http://localhost:3000,http://localhost:8080
+      - RATE_LIMIT_WINDOW_MS=60000
+      - RATE_LIMIT_MAX_REQUESTS=1000
+      - WS_PING_INTERVAL=25000
+      - WS_PING_TIMEOUT=20000
+      - LOG_LEVEL=debug
+    volumes:
+      - ./src:/app/src
+      - ./public:/app/public
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - websocket-network-dev
+
+  redis:
+    image: redis:7-alpine
+    container_name: websocket-redis-dev
+    command: redis-server
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+    restart: unless-stopped
+    networks:
+      - websocket-network-dev
+
+networks:
+  websocket-network-dev:
+    driver: bridge
