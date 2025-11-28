@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WebSocket App - Test Client</title>
+    <script src="https://cdn.socket.io/4.7.2/socket.io.min.js" integrity="sha384-mZLpReWNLkDzU/vjzYLoLpYZzmXtvxOcb3Gj4TX1MjvF4J8ilCLzr8qGz5/P1bR0" crossorigin="anonymous"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            color: #fff;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+            color: #4ecca3;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 20px;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            padding: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .card h2 {
+            color: #4ecca3;
+            margin-bottom: 15px;
+            font-size: 1.2rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .status-indicator {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #ff6b6b;
+        }
+
+        .status-indicator.connected {
+            background: #4ecca3;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            color: #a0a0a0;
+            font-size: 0.9rem;
+        }
+
+        input, textarea, select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.05);
+            color: #fff;
+            font-size: 1rem;
+        }
+
+        input:focus, textarea:focus, select:focus {
+            outline: none;
+            border-color: #4ecca3;
+        }
+
+        button {
+            padding: 10px 20px;
+            background: #4ecca3;
+            color: #1a1a2e;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            margin-right: 10px;
+            margin-bottom: 10px;
+        }
+
+        button:hover {
+            background: #3db892;
+            transform: translateY(-2px);
+        }
+
+        button:disabled {
+            background: #666;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        button.danger {
+            background: #ff6b6b;
+        }
+
+        button.danger:hover {
+            background: #ff5252;
+        }
+
+        .log-container {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 8px;
+            padding: 15px;
+            height: 300px;
+            overflow-y: auto;
+            font-family: 'Monaco', 'Consolas', monospace;
+            font-size: 0.85rem;
+        }
+
+        .log-entry {
+            padding: 5px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .log-entry.sent {
+            color: #4ecca3;
+        }
+
+        .log-entry.received {
+            color: #74b9ff;
+        }
+
+        .log-entry.error {
+            color: #ff6b6b;
+        }
+
+        .log-entry.system {
+            color: #a0a0a0;
+        }
+
+        .log-entry .timestamp {
+            color: #666;
+            margin-right: 10px;
+        }
+
+        .user-info {
+            background: rgba(78, 204, 163, 0.2);
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 15px;
+        }
+
+        .user-info p {
+            margin: 5px 0;
+        }
+
+        .channel-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .channel-badge {
+            background: rgba(78, 204, 163, 0.3);
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .channel-badge button {
+            background: transparent;
+            color: #ff6b6b;
+            padding: 2px 5px;
+            margin: 0;
+            font-size: 0.8rem;
+        }
+
+        .online-users {
+            margin-top: 10px;
+        }
+
+        .user-badge {
+            display: inline-block;
+            background: rgba(116, 185, 255, 0.3);
+            padding: 5px 10px;
+            border-radius: 15px;
+            margin: 3px;
+            font-size: 0.85rem;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .tab {
+            padding: 8px 16px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .tab.active {
+            background: #4ecca3;
+            color: #1a1a2e;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔌 WebSocket Test Client</h1>
+
+        <div class="grid">
+            <!-- Authentication Card -->
+            <div class="card">
+                <h2>
+                    <span class="status-indicator" id="statusIndicator"></span>
+                    Authentication
+                </h2>
+
+                <div id="loginForm">
+                    <div class="form-group">
+                        <label>Username</label>
+                        <input type="text" id="username" placeholder="Enter username" value="user1">
+                    </div>
+                    <div class="form-group">
+                        <label>Password</label>
+                        <input type="password" id="password" placeholder="Enter password" value="user123">
+                    </div>
+                    <button onclick="login()">Login</button>
+                    <button onclick="register()">Register</button>
+                </div>
+
+                <div id="userInfo" class="user-info" style="display: none;">
+                    <p><strong>User ID:</strong> <span id="userId"></span></p>
+                    <p><strong>Username:</strong> <span id="userNameDisplay"></span></p>
+                    <p><strong>Role:</strong> <span id="userRole"></span></p>
+                    <p><strong>Socket ID:</strong> <span id="socketId"></span></p>
+                    <button class="danger" onclick="logout()">Logout</button>
+                </div>
+            </div>
+
+            <!-- Channel Management Card -->
+            <div class="card">
+                <h2>📢 Channel Management</h2>
+                <div class="form-group">
+                    <label>Channel Name</label>
+                    <input type="text" id="channelName" placeholder="Enter channel name">
+                </div>
+                <div class="form-group">
+                    <label>
+                        <input type="checkbox" id="isPrivate"> Private Channel
+                    </label>
+                </div>
+                <button onclick="joinChannel()" id="joinChannelBtn" disabled>Join Channel</button>
+                
+                <h3 style="margin-top: 20px; color: #a0a0a0;">Joined Channels</h3>
+                <div class="channel-list" id="channelList"></div>
+            </div>
+
+            <!-- Send Message Card -->
+            <div class="card">
+                <h2>✉️ Send Message</h2>
+                <div class="tabs">
+                    <div class="tab active" onclick="switchTab('channel')">To Channel</div>
+                    <div class="tab" onclick="switchTab('user')">To User</div>
+                </div>
+
+                <div id="channelTab" class="tab-content active">
+                    <div class="form-group">
+                        <label>Target Channel</label>
+                        <select id="targetChannel"></select>
+                    </div>
+                </div>
+
+                <div id="userTab" class="tab-content">
+                    <div class="form-group">
+                        <label>Target User ID</label>
+                        <input type="text" id="targetUser" placeholder="Enter user ID">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Event Name</label>
+                    <input type="text" id="eventName" placeholder="Enter event name" value="chat">
+                </div>
+                <div class="form-group">
+                    <label>Message Data (JSON)</label>
+                    <textarea id="messageData" rows="3" placeholder='{"text": "Hello!"}'></textarea>
+                </div>
+                <button onclick="sendMessage()" id="sendBtn" disabled>Send Message</button>
+            </div>
+
+            <!-- Online Users Card -->
+            <div class="card">
+                <h2>👥 Online Users</h2>
+                <button onclick="getOnlineUsers()" id="getOnlineBtn" disabled>Refresh</button>
+                <div class="online-users" id="onlineUsers"></div>
+            </div>
+
+            <!-- Admin API Card -->
+            <div class="card">
+                <h2>🔑 Admin API</h2>
+                <div class="form-group">
+                    <label>API Key</label>
+                    <input type="text" id="apiKey" placeholder="Enter admin API key">
+                </div>
+                <div class="form-group">
+                    <label>Broadcast Type</label>
+                    <select id="broadcastType">
+                        <option value="broadcast">All Users</option>
+                        <option value="channel">Channel</option>
+                        <option value="user">User</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Target (for channel/user)</label>
+                    <input type="text" id="broadcastTarget" placeholder="Channel name or User ID">
+                </div>
+                <div class="form-group">
+                    <label>Event Name</label>
+                    <input type="text" id="adminEventName" value="admin-notification">
+                </div>
+                <div class="form-group">
+                    <label>Data (JSON)</label>
+                    <textarea id="adminData" rows="2" placeholder='{"message": "Hello from admin!"}'></textarea>
+                </div>
+                <button onclick="adminBroadcast()">Admin Broadcast</button>
+                <button onclick="getStats()">Get Stats</button>
+            </div>
+
+            <!-- Event Log Card -->
+            <div class="card" style="grid-column: span 2;">
+                <h2>📜 Event Log</h2>
+                <button onclick="clearLog()">Clear Log</button>
+                <div class="log-container" id="logContainer"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let socket = null;
+        let token = null;
+        let currentUser = null;
+        let joinedChannels = [];
+
+        function log(message, type = 'system') {
+            const container = document.getElementById('logContainer');
+            const entry = document.createElement('div');
+            entry.className = `log-entry ${type}`;
+            const time = new Date().toLocaleTimeString();
+            entry.innerHTML = `<span class="timestamp">[${time}]</span>${message}`;
+            container.appendChild(entry);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function clearLog() {
+            document.getElementById('logContainer').innerHTML = '';
+        }
+
+        async function login() {
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+
+            try {
+                const response = await fetch('/api/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password })
+                });
+
+                const data = await response.json();
+                if (data.success) {
+                    token = data.data.token;
+                    currentUser = data.data.user;
+                    log(`✅ Logged in as ${username}`, 'received');
+                    connectSocket();
+                    updateUI();
+                } else {
+                    log(`❌ Login failed: ${data.error}`, 'error');
+                }
+            } catch (error) {
+                log(`❌ Login error: ${error.message}`, 'error');
+            }
+        }
+
+        async function register() {
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+
+            try {
+                const response = await fetch('/api/auth/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password })
+                });
+
+                const data = await response.json();
+                if (data.success) {
+                    token = data.data.token;
+                    currentUser = data.data.user;
+                    log(`✅ Registered and logged in as ${username}`, 'received');
+                    connectSocket();
+                    updateUI();
+                } else {
+                    log(`❌ Registration failed: ${data.error}`, 'error');
+                }
+            } catch (error) {
+                log(`❌ Registration error: ${error.message}`, 'error');
+            }
+        }
+
+        function logout() {
+            if (socket) {
+                socket.disconnect();
+                socket = null;
+            }
+            token = null;
+            currentUser = null;
+            joinedChannels = [];
+            updateUI();
+            log('👋 Logged out', 'system');
+        }
+
+        function connectSocket() {
+            socket = io({
+                auth: { token },
+                transports: ['websocket', 'polling']
+            });
+
+            socket.on('connect', () => {
+                log('🔌 WebSocket connected', 'received');
+                document.getElementById('statusIndicator').classList.add('connected');
+            });
+
+            socket.on('connected', (data) => {
+                log(`🎉 Authenticated: ${JSON.stringify(data)}`, 'received');
+                document.getElementById('socketId').textContent = data.socketId;
+            });
+
+            socket.on('disconnect', (reason) => {
+                log(`🔌 WebSocket disconnected: ${reason}`, 'error');
+                document.getElementById('statusIndicator').classList.remove('connected');
+            });
+
+            socket.on('connect_error', (error) => {
+                log(`❌ Connection error: ${error.message}`, 'error');
+            });
+
+            socket.on('message', (data) => {
+                log(`📩 Message: ${JSON.stringify(data)}`, 'received');
+            });
+
+            socket.on('channel:user:joined', (data) => {
+                log(`👤 User joined channel: ${JSON.stringify(data)}`, 'received');
+            });
+
+            socket.on('channel:user:left', (data) => {
+                log(`👤 User left channel: ${JSON.stringify(data)}`, 'received');
+            });
+
+            socket.on('channel:user:offline', (data) => {
+                log(`👤 User went offline: ${JSON.stringify(data)}`, 'received');
+            });
+
+            // Listen for any event
+            socket.onAny((event, ...args) => {
+                if (!['connect', 'disconnect', 'connected'].includes(event)) {
+                    log(`📡 Event [${event}]: ${JSON.stringify(args)}`, 'received');
+                }
+            });
+        }
+
+        function updateUI() {
+            const loggedIn = !!token;
+            document.getElementById('loginForm').style.display = loggedIn ? 'none' : 'block';
+            document.getElementById('userInfo').style.display = loggedIn ? 'block' : 'none';
+            document.getElementById('joinChannelBtn').disabled = !loggedIn;
+            document.getElementById('sendBtn').disabled = !loggedIn;
+            document.getElementById('getOnlineBtn').disabled = !loggedIn;
+
+            if (currentUser) {
+                document.getElementById('userId').textContent = currentUser.id;
+                document.getElementById('userNameDisplay').textContent = currentUser.username;
+                document.getElementById('userRole').textContent = currentUser.role;
+            }
+
+            updateChannelList();
+        }
+
+        function updateChannelList() {
+            const container = document.getElementById('channelList');
+            const select = document.getElementById('targetChannel');
+            
+            container.innerHTML = '';
+            select.innerHTML = '<option value="">Select channel</option>';
+
+            joinedChannels.forEach(channel => {
+                // Badge
+                const badge = document.createElement('div');
+                badge.className = 'channel-badge';
+                badge.innerHTML = `${channel} <button onclick="leaveChannel('${channel}')">×</button>`;
+                container.appendChild(badge);
+
+                // Select option
+                const option = document.createElement('option');
+                option.value = channel;
+                option.textContent = channel;
+                select.appendChild(option);
+            });
+        }
+
+        function joinChannel() {
+            const channel = document.getElementById('channelName').value;
+            const isPrivate = document.getElementById('isPrivate').checked;
+
+            if (!channel) {
+                log('❌ Please enter a channel name', 'error');
+                return;
+            }
+
+            socket.emit('join:channel', { channel, isPrivate }, (response) => {
+                if (response.success) {
+                    log(`✅ Joined channel: ${channel}`, 'sent');
+                    if (!joinedChannels.includes(channel)) {
+                        joinedChannels.push(channel);
+                        updateChannelList();
+                    }
+                } else {
+                    log(`❌ Failed to join channel: ${response.error}`, 'error');
+                }
+            });
+        }
+
+        function leaveChannel(channel) {
+            socket.emit('leave:channel', { channel }, (response) => {
+                if (response.success) {
+                    log(`✅ Left channel: ${channel}`, 'sent');
+                    joinedChannels = joinedChannels.filter(c => c !== channel);
+                    updateChannelList();
+                } else {
+                    log(`❌ Failed to leave channel: ${response.error}`, 'error');
+                }
+            });
+        }
+
+        function switchTab(tab) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            
+            document.querySelector(`.tab:nth-child(${tab === 'channel' ? 1 : 2})`).classList.add('active');
+            document.getElementById(`${tab}Tab`).classList.add('active');
+        }
+
+        function sendMessage() {
+            const channel = document.getElementById('targetChannel').value;
+            const toUser = document.getElementById('targetUser').value;
+            const event = document.getElementById('eventName').value || 'message';
+            const dataStr = document.getElementById('messageData').value;
+
+            let data;
+            try {
+                data = dataStr ? JSON.parse(dataStr) : {};
+            } catch (e) {
+                data = { text: dataStr };
+            }
+
+            const isUserTab = document.getElementById('userTab').classList.contains('active');
+            const payload = {
+                event,
+                data,
+                ...(isUserTab ? { toUser } : { channel })
+            };
+
+            socket.emit('message', payload, (response) => {
+                if (response.success) {
+                    log(`📤 Message sent: ${JSON.stringify(payload)}`, 'sent');
+                } else {
+                    log(`❌ Failed to send: ${response.error}`, 'error');
+                }
+            });
+        }
+
+        function getOnlineUsers() {
+            socket.emit('get:online:users', (response) => {
+                if (response.success) {
+                    const container = document.getElementById('onlineUsers');
+                    container.innerHTML = '';
+                    response.users.forEach(user => {
+                        const badge = document.createElement('span');
+                        badge.className = 'user-badge';
+                        badge.textContent = `${user.username} (${user.userId.substring(0, 8)}...)`;
+                        container.appendChild(badge);
+                    });
+                    log(`👥 Online users: ${response.users.length}`, 'received');
+                } else {
+                    log(`❌ Failed to get users: ${response.error}`, 'error');
+                }
+            });
+        }
+
+        async function adminBroadcast() {
+            const apiKey = document.getElementById('apiKey').value;
+            const type = document.getElementById('broadcastType').value;
+            const target = document.getElementById('broadcastTarget').value;
+            const event = document.getElementById('adminEventName').value;
+            const dataStr = document.getElementById('adminData').value;
+
+            let data;
+            try {
+                data = dataStr ? JSON.parse(dataStr) : {};
+            } catch (e) {
+                data = { text: dataStr };
+            }
+
+            try {
+                const response = await fetch('/api/admin/broadcast', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-API-Key': apiKey
+                    },
+                    body: JSON.stringify({ type, target, event, data })
+                });
+
+                const result = await response.json();
+                if (result.success) {
+                    log(`✅ Admin broadcast: ${result.message}`, 'sent');
+                } else {
+                    log(`❌ Admin broadcast failed: ${result.error}`, 'error');
+                }
+            } catch (error) {
+                log(`❌ Admin broadcast error: ${error.message}`, 'error');
+            }
+        }
+
+        async function getStats() {
+            const apiKey = document.getElementById('apiKey').value;
+
+            try {
+                const response = await fetch('/api/admin/stats', {
+                    headers: { 'X-API-Key': apiKey }
+                });
+
+                const result = await response.json();
+                if (result.success) {
+                    log(`📊 Stats: ${JSON.stringify(result.data)}`, 'received');
+                } else {
+                    log(`❌ Failed to get stats: ${result.error}`, 'error');
+                }
+            } catch (error) {
+                log(`❌ Stats error: ${error.message}`, 'error');
+            }
+        }
+
+        // Initialize UI
+        updateUI();
+        log('🚀 WebSocket Test Client Ready', 'system');
+    </script>
+</body>
+</html>

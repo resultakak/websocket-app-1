@@ -1,0 +1,64 @@
+version: '3.8'
+
+services:
+  websocket-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: websocket-app
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - HOST=0.0.0.0
+      - JWT_SECRET=${JWT_SECRET:-your-super-secret-jwt-key-minimum-32-chars}
+      - JWT_EXPIRES_IN=1h
+      - JWT_REFRESH_EXPIRES_IN=7d
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-}
+      - REDIS_DB=0
+      - ADMIN_API_KEY=${ADMIN_API_KEY:-your-admin-api-key-16}
+      - CORS_ORIGINS=http://localhost:3000,http://localhost:8080
+      - RATE_LIMIT_WINDOW_MS=60000
+      - RATE_LIMIT_MAX_REQUESTS=100
+      - WS_PING_INTERVAL=25000
+      - WS_PING_TIMEOUT=20000
+      - LOG_LEVEL=info
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3000/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+    networks:
+      - websocket-network
+
+  redis:
+    image: redis:7-alpine
+    container_name: websocket-redis
+    command: redis-server --appendonly yes
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped
+    networks:
+      - websocket-network
+
+volumes:
+  redis-data:
+
+networks:
+  websocket-network:
+    driver: bridge
