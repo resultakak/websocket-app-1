@@ -1,4 +1,5 @@
 import { JwtService } from '../../domain/services/JwtService';
+import * as jwt from 'jsonwebtoken';
 
 // Set up test environment before importing
 process.env.JWT_SECRET = 'test-secret-key-for-testing-purposes-only';
@@ -40,8 +41,7 @@ describe('JwtService', () => {
     it('should reject a token with missing userId', () => {
       // Create a token manually without userId
       const invalidPayload = { roles: ['ROLE_USER'] };
-      const jwt = require('jsonwebtoken');
-      const token = jwt.sign(invalidPayload, process.env.JWT_SECRET);
+      const token = jwt.sign(invalidPayload, process.env.JWT_SECRET!);
 
       const result = jwtService.verify(token);
       expect(result.valid).toBe(false);
@@ -49,8 +49,7 @@ describe('JwtService', () => {
     });
 
     it('should reject a token with missing roles', () => {
-      const jwt = require('jsonwebtoken');
-      const token = jwt.sign({ userId: 'user-123' }, process.env.JWT_SECRET);
+      const token = jwt.sign({ userId: 'user-123' }, process.env.JWT_SECRET!);
 
       const result = jwtService.verify(token);
       expect(result.valid).toBe(false);

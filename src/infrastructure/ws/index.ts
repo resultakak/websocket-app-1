@@ -124,7 +124,7 @@ function handleJoinChannel(connectionId: string, channelName: string): void {
     if (targetUserId !== connection.userId) {
       const errorMessage = createOutgoingMessage({
         type: MessageType.ERROR,
-        error: 'Cannot join other users\' private channel',
+        error: "Cannot join other users' private channel",
       });
       sendToConnection(connectionId, JSON.stringify(errorMessage));
       return;

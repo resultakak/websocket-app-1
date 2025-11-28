@@ -28,7 +28,7 @@ export class RedisManager {
 
   constructor() {
     // Generate unique instance ID for this service instance
-    this.instanceId = `instance-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+    this.instanceId = `instance-${Date.now()}-${Math.random().toString(36).substring(2, 11)}`;
   }
 
   /**

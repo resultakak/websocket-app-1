@@ -22,9 +22,21 @@ const app = express();
 // Create HTTP server
 const server = createServer(app);
 
-// Security middleware
+// Security middleware - CSP always enabled with environment-appropriate settings
 app.use(helmet({
-  contentSecurityPolicy: false, // Disable for development
+  contentSecurityPolicy: {
+    directives: {
+      defaultSrc: ["'self'"],
+      scriptSrc: ["'self'", config.NODE_ENV === 'development' ? "'unsafe-inline'" : ''],
+      styleSrc: ["'self'", "'unsafe-inline'"],
+      imgSrc: ["'self'", 'data:'],
+      connectSrc: ["'self'", 'ws:', 'wss:'],
+      fontSrc: ["'self'"],
+      objectSrc: ["'none'"],
+      mediaSrc: ["'self'"],
+      frameSrc: ["'none'"],
+    },
+  },
 }));
 
 // CORS configuration
